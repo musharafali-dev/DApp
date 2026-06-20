@@ -36,7 +36,7 @@ export function useOrders() {
     }
   }, []);
 
-  const createOrder = async (productId, quantity, pricePerItem) => {
+  const createOrder = async (productId, quantity, pricePerItem, shippingInfo) => {
     setLoading(true);
     setError(null);
     try {
@@ -70,7 +70,8 @@ export function useOrders() {
         productId,
         quantity,
         totalPrice: totalAmountEth,
-        transactionHash: receipt.hash
+        transactionHash: receipt.hash,
+        shippingInfo
       });
 
       setLoading(false);

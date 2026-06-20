@@ -54,10 +54,10 @@ export function WalletProvider({ children }) {
           method: 'eth_requestAccounts'
         });
         
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const signer = await provider.getSigner();
-        const network = await provider.getNetwork();
-        const balance = await provider.getBalance(accounts[0]);
+        let provider = new ethers.BrowserProvider(window.ethereum);
+        let signer = await provider.getSigner();
+        let network = await provider.getNetwork();
+        let balance = await provider.getBalance(accounts[0]);
         
         // Check network
         const targetChainId = import.meta.env.VITE_CHAIN_ID || "31337";
@@ -67,11 +67,40 @@ export function WalletProvider({ children }) {
               method: 'wallet_switchEthereumChain',
               params: [{ chainId: `0x${parseInt(targetChainId).toString(16)}` }]
             });
+            // Re-fetch parameters on successful switch!
+            provider = new ethers.BrowserProvider(window.ethereum);
+            signer = await provider.getSigner();
+            network = await provider.getNetwork();
+            balance = await provider.getBalance(accounts[0]);
           } catch (switchError) {
+            // Code 4902 indicates that the network has not been added to MetaMask.
             if (switchError.code === 4902) {
-              throw new Error('Please add the required network to your wallet');
+              try {
+                await window.ethereum.request({
+                  method: 'wallet_addEthereumChain',
+                  params: [
+                    {
+                      chainId: `0x${parseInt(targetChainId).toString(16)}`,
+                      chainName: 'Hardhat Localhost',
+                      rpcUrls: [import.meta.env.VITE_RPC_URL || 'http://localhost:8545'],
+                      nativeCurrency: {
+                        name: 'Ether',
+                        symbol: 'ETH',
+                        decimals: 18
+                      }
+                    }
+                  ]
+                });
+                provider = new ethers.BrowserProvider(window.ethereum);
+                signer = await provider.getSigner();
+                network = await provider.getNetwork();
+                balance = await provider.getBalance(accounts[0]);
+              } catch (addError) {
+                throw new Error('Please add the required network (Localhost 8545) to your wallet.');
+              }
+            } else {
+              throw switchError;
             }
-            throw switchError;
           }
         }
         
@@ -86,7 +115,6 @@ export function WalletProvider({ children }) {
           }
         });
       } else if (walletType === 'walletconnect') {
-        // WalletConnect implementation
         throw new Error('WalletConnect support coming soon');
       }
     } catch (error) {
@@ -112,6 +140,23 @@ export function WalletProvider({ children }) {
       }
     }
   }, [state.provider, state.address]);
+  
+  // Auto-connect if already authorized
+  React.useEffect(() => {
+    const checkAutoConnect = async () => {
+      if (window.ethereum) {
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+          if (accounts.length > 0) {
+            connectWallet('metamask');
+          }
+        } catch (error) {
+          console.error('Auto-connect check failed:', error);
+        }
+      }
+    };
+    checkAutoConnect();
+  }, [connectWallet]);
   
   // Listen for account changes
   React.useEffect(() => {

@@ -43,7 +43,7 @@ export const useStore = create((set) => ({
     if (existing) {
       updated = state.cart.map(item => 
         item.product._id === product._id 
-          ? { ...item, quantity: Math.min(item.quantity + qty, product.stock || 1) } 
+          ? { ...item, quantity: Math.min(item.quantity + qty, product.quantity || 1) } 
           : item
       );
     } else {
@@ -60,7 +60,7 @@ export const useStore = create((set) => ({
   updateCartQuantity: (productId, qty) => set((state) => {
     const updated = state.cart.map(item => 
       item.product._id === productId 
-        ? { ...item, quantity: Math.max(1, Math.min(qty, item.product.stock || 1)) } 
+        ? { ...item, quantity: Math.max(1, Math.min(qty, item.product.quantity || 1)) } 
         : item
     );
     localStorage.setItem('dmarket_cart', JSON.stringify(updated));

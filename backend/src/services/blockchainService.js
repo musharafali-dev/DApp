@@ -4,6 +4,8 @@ const Order = require('../models/Order');
 const Review = require('../models/Review');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
+const AuditLog = require('../models/AuditLog');
+const Notification = require('../models/Notification');
 const logger = require('../utils/logger');
 const cacheService = require('./cacheService');
 const emailService = require('./emailService');
@@ -118,7 +120,7 @@ class BlockchainService {
 
       if (product) {
         product.blockchainProductId = Number(productId);
-        product.status = 'active';
+        product.status = 'pending'; // Enforces "Pending Review" lifecycle state
         await product.save();
       } else {
         product = await Product.create({
@@ -128,7 +130,7 @@ class BlockchainService {
           price: parseFloat(ethers.formatEther(price)),
           category: 'Other',
           quantity: 1,
-          status: 'active',
+          status: 'pending', // Pending Admin approval
           blockchainProductId: Number(productId)
         });
       }
@@ -147,6 +149,30 @@ class BlockchainService {
         },
         { upsert: true }
       );
+
+      // Audit Log
+      await AuditLog.create({
+        actor: seller.toLowerCase(),
+        action: 'PRODUCT_LISTED',
+        target: product._id.toString(),
+        metadata: { blockchainProductId: Number(productId), txHash }
+      });
+
+      // Notification
+      await Notification.create({
+        recipient: seller.toLowerCase(),
+        title: 'Listing Indexed - Pending Approval',
+        message: `Your product "${name}" has been indexed and is pending admin moderation.`,
+        type: 'info'
+      });
+
+      // Notify Admins
+      await Notification.create({
+        recipient: 'all', // Admin dashboard listens to announcements or gets all
+        title: 'New Product Pending Review',
+        message: `A new listing "${name}" is waiting for moderation approval.`,
+        type: 'info'
+      });
 
       // Invalidate cache
       await cacheService.invalidatePattern('products:*');
@@ -170,10 +196,27 @@ class BlockchainService {
   async handleProductDelisted(productId, event) {
     try {
       logger.info(`ProductDelisted event: productId=${productId}`);
-      await Product.findOneAndUpdate(
+      const product = await Product.findOneAndUpdate(
         { blockchainProductId: Number(productId) },
-        { status: 'inactive' }
+        { status: 'archived' } // Sets status to archived
       );
+
+      if (product) {
+        await AuditLog.create({
+          actor: product.seller.toLowerCase(),
+          action: 'PRODUCT_DELISTED',
+          target: product._id.toString(),
+          metadata: { blockchainProductId: Number(productId) }
+        });
+
+        await Notification.create({
+          recipient: product.seller.toLowerCase(),
+          title: 'Product Delisted',
+          message: `Your listing "${product.name}" has been successfully delisted (archived).`,
+          type: 'warning'
+        });
+      }
+
       await cacheService.invalidatePattern(`product:${productId}:*`);
       await cacheService.invalidatePattern('products:*');
     } catch (error) {
@@ -187,6 +230,14 @@ class BlockchainService {
       const txHash = event.log.transactionHash;
 
       const product = await Product.findOne({ blockchainProductId: Number(productId) });
+
+      if (product) {
+        product.quantity = Math.max(0, product.quantity - Number(quantity));
+        if (product.quantity === 0) {
+          product.status = 'sold'; // Marks sold out products as sold
+        }
+        await product.save();
+      }
 
       let order = await Order.findOne({
         buyer: buyer.toLowerCase(),
@@ -227,6 +278,32 @@ class BlockchainService {
         { upsert: true }
       );
 
+      // Audit Log
+      await AuditLog.create({
+        actor: buyer.toLowerCase(),
+        action: 'ORDER_PURCHASED',
+        target: order._id.toString(),
+        metadata: { blockchainOrderId: Number(orderId), value: ethers.formatEther(totalPrice) }
+      });
+
+      // Notification to Buyer
+      await Notification.create({
+        recipient: buyer.toLowerCase(),
+        title: 'Order Placed successfully',
+        message: `Your payment for order #${orderId} is held securely in the escrow pool.`,
+        type: 'success'
+      });
+
+      // Notification to Seller
+      if (product) {
+        await Notification.create({
+          recipient: product.seller.toLowerCase(),
+          title: 'New Product Purchased',
+          message: `Your listing "${product.name}" has been purchased (Order #${orderId}). Please prepare shipment.`,
+          type: 'success'
+        });
+      }
+
       // Notify via email
       const buyerUser = await User.findOne({ walletAddress: buyer.toLowerCase() });
       if (buyerUser && buyerUser.email) {
@@ -265,6 +342,21 @@ class BlockchainService {
       );
 
       if (order) {
+        // Notifications
+        await Notification.create({
+          recipient: order.buyer.toLowerCase(),
+          title: 'Order Status Changed',
+          message: `Your order #${orderId} is now marked as: "${dbStatus.toUpperCase()}".`,
+          type: 'info'
+        });
+        await Notification.create({
+          recipient: order.seller.toLowerCase(),
+          title: 'Order Status Changed',
+          message: `Order #${orderId} status has been updated to: "${dbStatus.toUpperCase()}".`,
+          type: 'info'
+        });
+
+        // Email dispatching
         const buyerUser = await User.findOne({ walletAddress: order.buyer });
         if (buyerUser && buyerUser.email) {
           if (dbStatus === 'shipped') {
@@ -288,6 +380,13 @@ class BlockchainService {
         { walletAddress: seller.toLowerCase() },
         { $addToSet: { roles: 'seller' }, isVerified: true }
       );
+
+      await Notification.create({
+        recipient: seller.toLowerCase(),
+        title: 'Seller Role Granted',
+        message: 'Your cryptographic seller verification completed successfully.',
+        type: 'success'
+      });
     } catch (error) {
       logger.error('Handle SellerVerified error:', error);
     }
@@ -300,6 +399,13 @@ class BlockchainService {
         { blockchainOrderId: Number(orderId) },
         { escrowId: Number(escrowId) }
       );
+
+      await Notification.create({
+        recipient: buyer.toLowerCase(),
+        title: 'Escrow Pool Activated',
+        message: `Escrow ID #${escrowId} is now monitoring Order #${orderId}.`,
+        type: 'info'
+      });
     } catch (error) {
       logger.error('Handle EscrowCreated error:', error);
     }
@@ -315,6 +421,29 @@ class BlockchainService {
       ).populate('product');
 
       if (order) {
+        // Notifications
+        await Notification.create({
+          recipient: order.buyer.toLowerCase(),
+          title: 'Escrow Funds Released',
+          message: `Escrow funds for order #${order.blockchainOrderId} have been released to the merchant.`,
+          type: 'success'
+        });
+
+        await Notification.create({
+          recipient: order.seller.toLowerCase(),
+          title: 'Payout Dispatched',
+          message: `Payout for order #${order.blockchainOrderId} of ${order.totalPrice} ETH has been credited.`,
+          type: 'success'
+        });
+
+        // Audit Log
+        await AuditLog.create({
+          actor: order.buyer.toLowerCase(),
+          action: 'ESCROW_RELEASED',
+          target: order._id.toString(),
+          metadata: { escrowId: Number(escrowId), to: to.toLowerCase(), amount: order.totalPrice }
+        });
+
         const buyerUser = await User.findOne({ walletAddress: order.buyer });
         if (buyerUser && buyerUser.email) {
           await emailService.sendReviewRequest(buyerUser.email, order.blockchainOrderId.toString(), order.product?.name || 'purchased product');
@@ -335,6 +464,29 @@ class BlockchainService {
       );
 
       if (order) {
+        // Notifications
+        await Notification.create({
+          recipient: order.buyer.toLowerCase(),
+          title: 'Dispute Raised',
+          message: `Dispute opened for order #${order.blockchainOrderId}. Moderator audit pending.`,
+          type: 'warning'
+        });
+
+        await Notification.create({
+          recipient: order.seller.toLowerCase(),
+          title: 'Dispute Opened against You',
+          message: `Buyer has opened a dispute on order #${order.blockchainOrderId}. Details: ${reason}`,
+          type: 'error'
+        });
+
+        // Audit Log
+        await AuditLog.create({
+          actor: order.buyer.toLowerCase(),
+          action: 'DISPUTE_RAISED',
+          target: order._id.toString(),
+          metadata: { escrowId: Number(escrowId), reason }
+        });
+
         const sellerUser = await User.findOne({ walletAddress: order.seller });
         if (sellerUser && sellerUser.email) {
           await emailService.sendDisputeNotification(sellerUser.email, order.blockchainOrderId.toString(), reason);
@@ -348,10 +500,39 @@ class BlockchainService {
   async handleDisputeResolved(escrowId, buyerRefund, sellerPayment, event) {
     try {
       logger.info(`DisputeResolved event: escrowId=${escrowId}`);
-      await Order.findOneAndUpdate(
+      const order = await Order.findOneAndUpdate(
         { escrowId: Number(escrowId) },
-        { status: 'resolved' }
+        { status: 'resolved' },
+        { new: true }
       );
+
+      if (order) {
+        // Notification
+        await Notification.create({
+          recipient: order.buyer.toLowerCase(),
+          title: 'Dispute Resolved',
+          message: `Dispute for order #${order.blockchainOrderId} has been settled. Refund: ${ethers.formatEther(buyerRefund)} ETH.`,
+          type: 'success'
+        });
+        await Notification.create({
+          recipient: order.seller.toLowerCase(),
+          title: 'Dispute Resolved',
+          message: `Dispute for order #${order.blockchainOrderId} has been settled. Paid: ${ethers.formatEther(sellerPayment)} ETH.`,
+          type: 'success'
+        });
+
+        // Audit Log
+        await AuditLog.create({
+          actor: 'Escrow Contract',
+          action: 'DISPUTE_RESOLVED_ONCHAIN',
+          target: order._id.toString(),
+          metadata: {
+            escrowId: Number(escrowId),
+            buyerRefund: ethers.formatEther(buyerRefund),
+            sellerPayment: ethers.formatEther(sellerPayment)
+          }
+        });
+      }
     } catch (error) {
       logger.error('Handle DisputeResolved error:', error);
     }
@@ -372,6 +553,13 @@ class BlockchainService {
         ipfsMetadataHash: 'On-Chain Review',
         blockchainReviewId: Number(reviewId)
       });
+
+      await Notification.create({
+        recipient: seller.toLowerCase(),
+        title: 'New Review Received',
+        message: `You received a ${rating}-star feedback review for order #${orderId}.`,
+        type: 'success'
+      });
     } catch (error) {
       logger.error('Handle ReviewSubmitted error:', error);
     }
@@ -380,14 +568,14 @@ class BlockchainService {
   async handleReputationUpdated(seller, totalReviews, averageRating, event) {
     try {
       logger.info(`ReputationUpdated event: seller=${seller}, totalReviews=${totalReviews}, averageRating=${averageRating}`);
-      const avg = Number(averageRating) / 100; // Average rating was scaled by 100
-      
+      const avg = Number(averageRating) / 100; // Scaled by 100 on-chain
+
       await User.findOneAndUpdate(
         { walletAddress: seller.toLowerCase() },
         {
           'reputation.totalReviews': Number(totalReviews),
           'reputation.averageRating': avg,
-          'reputation.score': Math.round(avg * 20) // Scale to 100 max
+          'reputation.score': Math.round(avg * 20)
         }
       );
     } catch (error) {

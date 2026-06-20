@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useWallet } from '../../hooks/useWallet';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../services/store';
 import ConnectWallet from '../wallet/ConnectWallet';
 import { Bell, Search, Menu, X, Heart, ArrowLeftRight, ShoppingCart } from 'lucide-react';
 
 export default function Header() {
-  const { isConnected } = useWallet();
   const { user } = useAuth();
   const { notifications, wishlist, comparison, cart, setCartOpen } = useStore();
   const navigate = useNavigate();
@@ -24,6 +22,7 @@ export default function Header() {
     }
   };
 
+  const isSeller = user?.roles?.includes('seller');
   const isAdmin = user?.roles?.includes('admin');
   const isModerator = user?.roles?.includes('moderator');
   const isSuperAdmin = user?.roles?.includes('super-admin');
@@ -47,7 +46,7 @@ export default function Header() {
         </Link>
 
         {/* Search Bar */}
-        <form onSubmit={handleSearchSubmit} className="hidden md:flex items-center bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 w-64 max-w-xs focus-within:border-indigo-500/80 transition-colors">
+        <form onSubmit={handleSearchSubmit} className="hidden xl:flex items-center bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 w-64 max-w-xs focus-within:border-indigo-500/80 transition-colors">
           <Search className="w-4 h-4 text-slate-500 mr-2" />
           <input
             type="text"
@@ -62,11 +61,16 @@ export default function Header() {
         <nav className="hidden lg:flex items-center space-x-6">
           <NavLink to="/" className={navLinkClass}>Home</NavLink>
           <NavLink to="/marketplace" className={navLinkClass}>Marketplace</NavLink>
-          {isConnected && (
+          {user && (
             <>
-              <NavLink to="/dashboard" className={navLinkClass}>Merchant Hub</NavLink>
+              <NavLink to="/user-dashboard" className={navLinkClass}>User Hub</NavLink>
+              {(isSeller || isAdmin || isSuperAdmin) && (
+                <NavLink to="/dashboard" className={navLinkClass}>Merchant Hub</NavLink>
+              )}
               <NavLink to="/orders" className={navLinkClass}>Orders</NavLink>
-              <NavLink to="/governance" className={navLinkClass}>DAO</NavLink>
+              {(isAdmin || isModerator || isSuperAdmin) && (
+                <NavLink to="/governance" className={navLinkClass}>DAO</NavLink>
+              )}
               {(isAdmin || isModerator || isSuperAdmin) && (
                 <NavLink to="/admin" className={navLinkClass}>Admin</NavLink>
               )}
@@ -80,7 +84,7 @@ export default function Header() {
         {/* Right side buttons */}
         <div className="flex items-center space-x-3">
           {/* Wishlist */}
-          {isConnected && (
+          {user && (
             <Link to="/wishlist" className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/50 hover:bg-slate-850 text-slate-400 hover:text-indigo-400 transition-all relative">
               <Heart className="w-4 h-4" />
               {wishlist.length > 0 && (
@@ -92,7 +96,7 @@ export default function Header() {
           )}
 
           {/* Comparison */}
-          {isConnected && comparison.length > 0 && (
+          {user && comparison.length > 0 && (
             <Link to="/compare" className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/50 hover:bg-slate-850 text-slate-400 hover:text-indigo-400 transition-all relative">
               <ArrowLeftRight className="w-4 h-4" />
               <span className="absolute -top-1 -right-1 bg-purple-500 text-slate-950 text-[9px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">
@@ -102,7 +106,7 @@ export default function Header() {
           )}
 
           {/* Cart Icon */}
-          {isConnected && (
+          {user && (
             <button
               onClick={() => setCartOpen(true)}
               className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/50 hover:bg-slate-850 text-slate-400 hover:text-indigo-400 transition-all relative"
@@ -117,7 +121,7 @@ export default function Header() {
           )}
 
           {/* Notifications */}
-          {isConnected && (
+          {user && (
             <Link to="/notifications" className="p-2 bg-slate-900 border border-slate-800 rounded-xl hover:border-indigo-500/50 hover:bg-slate-850 text-slate-400 hover:text-indigo-400 transition-all relative">
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
@@ -159,11 +163,16 @@ export default function Header() {
           <nav className="flex flex-col space-y-3">
             <NavLink to="/" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Home</NavLink>
             <NavLink to="/marketplace" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Marketplace</NavLink>
-            {isConnected && (
+            {user && (
               <>
-                <NavLink to="/dashboard" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Merchant Hub</NavLink>
+                <NavLink to="/user-dashboard" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>User Hub</NavLink>
+                {(isSeller || isAdmin || isSuperAdmin) && (
+                  <NavLink to="/dashboard" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Merchant Hub</NavLink>
+                )}
                 <NavLink to="/orders" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Orders</NavLink>
-                <NavLink to="/governance" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>DAO</NavLink>
+                {(isAdmin || isModerator || isSuperAdmin) && (
+                  <NavLink to="/governance" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>DAO</NavLink>
+                )}
                 {(isAdmin || isModerator || isSuperAdmin) && (
                   <NavLink to="/admin" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Admin Panel</NavLink>
                 )}

@@ -57,7 +57,7 @@ export default function Checkout() {
     try {
       // Loop over items, purchasing each one on the blockchain
       for (const item of cart) {
-        await createOrder(item.product._id, item.quantity, item.product.price);
+        await createOrder(item.product._id, item.quantity, item.product.price, shipping);
       }
 
       // Success, clear cart and redirect
@@ -188,7 +188,7 @@ export default function Checkout() {
               {cart.map((item) => (
                 <div key={item.product._id} className="py-3 flex justify-between gap-4 text-xs">
                   <div className="space-y-1">
-                    <h4 className="font-bold text-slate-300">{item.product.title}</h4>
+                    <h4 className="font-bold text-slate-300">{item.product.name || item.product.title}</h4>
                     <span className="text-slate-500">{item.quantity} units x {item.product.price} ETH</span>
                   </div>
                   <span className="font-mono text-indigo-400 font-bold shrink-0">{(item.product.price * item.quantity).toFixed(3)} ETH</span>

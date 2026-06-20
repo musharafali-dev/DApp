@@ -15,6 +15,10 @@ import Dashboard from './pages/Dashboard';
 import Governance from './pages/Governance';
 import AdminDashboard from './pages/AdminDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
+import Checkout from './pages/Checkout';
+import UserDashboard from './pages/UserDashboard';
+import Login from './pages/Login';
+import SignUp from './pages/SignUp';
 import NotFound from './pages/NotFound';
 
 // Public Pages
@@ -67,6 +71,10 @@ function App() {
         <Route path="/governance" element={<Governance />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/super-admin" element={<SuperAdminDashboard />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/user-dashboard" element={<UserDashboard />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
 
         {/* Public Pages */}
         <Route path="/about" element={<AboutUs />} />

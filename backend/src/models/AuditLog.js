@@ -21,6 +21,9 @@ const auditLogSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: {}
   },
+  ipAddress: String,
+  previousState: mongoose.Schema.Types.Mixed,
+  newState: mongoose.Schema.Types.Mixed,
   timestamp: {
     type: Date,
     default: Date.now,

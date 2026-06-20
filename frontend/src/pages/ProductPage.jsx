@@ -80,8 +80,12 @@ export default function ProductPage() {
           {product.images && product.images.length > 0 ? (
             <img
               src={`https://gateway.pinata.cloud/ipfs/${product.images[0].ipfsHash}`}
-              alt={product.title}
+              alt={product.name}
               className="object-contain h-full w-full max-h-80"
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=400&q=80';
+              }}
             />
           ) : (
             <ShoppingCart className="w-16 h-16 text-slate-800" />
@@ -119,7 +123,7 @@ export default function ProductPage() {
               </div>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-100 uppercase tracking-wide">{product.title}</h2>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-100 uppercase tracking-wide">{product.name}</h2>
             
             <div className="text-[10px] text-slate-500 font-mono space-y-1 bg-slate-950/40 p-4 rounded-2xl border border-slate-905">
               <p>Merchant Address: <span className="text-slate-350">{product.seller}</span></p>
@@ -137,11 +141,11 @@ export default function ProductPage() {
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-slate-500 block uppercase tracking-wider font-semibold">Inventory</span>
-                <span className="text-xs font-bold text-slate-300">{product.stock} units available</span>
+                <span className="text-xs font-bold text-slate-300">{product.quantity} units available</span>
               </div>
             </div>
 
-            {product.status === 'active' && product.stock > 0 ? (
+            {['approved', 'featured'].includes(product.status) && product.quantity > 0 ? (
               <div className="space-y-4">
                 <div className="flex items-center space-x-3 bg-slate-950/40 p-2 border border-slate-900 rounded-xl w-fit">
                   <span className="text-xs text-slate-400 font-medium px-2">Quantity</span>
@@ -154,7 +158,7 @@ export default function ProductPage() {
                   </button>
                   <span className="text-sm font-mono font-bold text-slate-100 w-8 text-center">{quantity}</span>
                   <button
-                    disabled={quantity >= product.stock}
+                    disabled={quantity >= product.quantity}
                     onClick={() => setQuantity(q => q + 1)}
                     className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 transition-colors disabled:opacity-30 font-bold"
                   >

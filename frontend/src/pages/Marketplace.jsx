@@ -56,7 +56,7 @@ export default function Marketplace() {
   };
 
   const categories = [
-    'all', 'Electronics', 'Fashion', 'Collectibles', 'Gaming', 'NFTs', 'Art', 'Books', 'Digital', 'Software', 'Services', 'Domains', 'Assets'
+    'all', 'Electronics', 'Fashion', 'Collectibles', 'Gaming', 'NFTs', 'Art', 'Books', 'Digital Products', 'Software', 'Services', 'Domains', 'Assets'
   ];
 
   return (
@@ -187,8 +187,12 @@ export default function Marketplace() {
                       {product.images && product.images.length > 0 ? (
                         <img
                           src={`https://gateway.pinata.cloud/ipfs/${product.images[0].ipfsHash}`}
-                          alt={product.title}
+                          alt={product.name || product.title}
                           className="object-cover h-full w-full group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            e.target.onerror = null;
+                            e.target.src = 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=400&q=80';
+                          }}
                         />
                       ) : (
                         <LayoutGrid className="w-8 h-8 text-slate-800" />
@@ -232,7 +236,7 @@ export default function Marketplace() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <h4 className="font-bold text-sm text-slate-200 group-hover:text-indigo-400 transition-colors line-clamp-1">
-                            {product.title}
+                            {product.name || product.title}
                           </h4>
                           <span className="flex items-center gap-0.5 text-[10px] text-amber-400 font-bold shrink-0">
                             <Star className="w-3 h-3 fill-current" />
@@ -251,7 +255,7 @@ export default function Marketplace() {
                         </div>
                         <div>
                           <span className="text-[9px] text-slate-500 block uppercase text-right">Available</span>
-                          <span className="text-[11px] text-slate-350 block text-right font-medium">{product.stock} units</span>
+                          <span className="text-[11px] text-slate-350 block text-right font-medium">{product.quantity !== undefined ? product.quantity : product.stock} units</span>
                         </div>
                       </div>
 

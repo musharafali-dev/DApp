@@ -63,7 +63,7 @@ export default function ProductComparison() {
                 <span className="text-[9px] font-mono uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded">
                   {prod.category}
                 </span>
-                <h3 className="font-bold text-base text-slate-200 mt-2 line-clamp-1">{prod.title}</h3>
+                <h3 className="font-bold text-base text-slate-200 mt-2 line-clamp-1">{prod.name || prod.title}</h3>
                 <span className="text-lg font-extrabold text-indigo-400 block">{prod.price} ETH</span>
               </div>
 
@@ -76,7 +76,7 @@ export default function ProductComparison() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Stock Available</span>
-                  <span className="font-semibold text-slate-350">{prod.stock} Units</span>
+                  <span className="font-semibold text-slate-350">{prod.quantity !== undefined ? prod.quantity : prod.stock} Units</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Seller Rating</span>

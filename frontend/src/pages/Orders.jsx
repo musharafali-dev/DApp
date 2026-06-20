@@ -77,7 +77,7 @@ export default function Orders() {
                   <span className="text-[10px] text-slate-500 font-mono">Order ID: #{order.blockchainOrderId !== undefined ? order.blockchainOrderId : 'Pending'}</span>
                   {getStatusBadge(order.status)}
                 </div>
-                <h3 className="font-bold text-slate-250 text-base uppercase tracking-wide">{order.product?.title || 'Unknown Asset'}</h3>
+                <h3 className="font-bold text-slate-250 text-base uppercase tracking-wide">{order.product?.name || order.product?.title || 'Unknown Asset'}</h3>
                 
                 <div className="flex space-x-6 text-[11px] text-slate-500 font-mono">
                   <p>Quantity: <span className="text-slate-350">{order.quantity}</span></p>

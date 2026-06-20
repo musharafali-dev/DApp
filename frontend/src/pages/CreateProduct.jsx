@@ -54,7 +54,7 @@ export default function CreateProduct() {
   };
 
   const categories = [
-    'Electronics', 'Fashion', 'Collectibles', 'Gaming', 'NFTs', 'Art', 'Books', 'Digital', 'Software', 'Services', 'Domains', 'Assets'
+    'Electronics', 'Fashion', 'Collectibles', 'Gaming', 'NFTs', 'Art', 'Books', 'Digital Products', 'Software', 'Services', 'Domains', 'Assets'
   ];
 
   return (

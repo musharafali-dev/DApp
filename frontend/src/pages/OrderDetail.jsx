@@ -128,7 +128,7 @@ export default function OrderDetail() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/30 border border-slate-800/80 p-6 rounded-2xl backdrop-blur-sm">
         <div className="space-y-1">
           <span className="text-xs text-slate-500 font-mono">Blockchain Order ID: #{order.blockchainOrderId !== undefined ? order.blockchainOrderId : 'Pending'}</span>
-          <h2 className="text-xl font-bold text-slate-100 uppercase tracking-wider">{order.product?.title || 'Item'}</h2>
+          <h2 className="text-xl font-bold text-slate-100 uppercase tracking-wider">{order.product?.name || order.product?.title || 'Item'}</h2>
         </div>
         <div className="flex items-center space-x-2">
           <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">Status:</span>

@@ -72,8 +72,12 @@ export default function CartSidebar() {
                     {item.product.images && item.product.images.length > 0 ? (
                       <img 
                         src={`https://gateway.pinata.cloud/ipfs/${item.product.images[0].ipfsHash}`} 
-                        alt={item.product.title} 
+                        alt={item.product.name || item.product.title} 
                         className="object-cover w-full h-full"
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = 'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=400&q=80';
+                        }}
                       />
                     ) : (
                       <ShoppingCart className="w-5 h-5 text-slate-800" />
@@ -82,7 +86,7 @@ export default function CartSidebar() {
 
                   {/* Info details */}
                   <div className="flex-grow space-y-1">
-                    <h4 className="font-bold text-xs text-slate-200 line-clamp-1">{item.product.title}</h4>
+                    <h4 className="font-bold text-xs text-slate-200 line-clamp-1">{item.product.name || item.product.title}</h4>
                     <span className="font-mono text-xs text-indigo-400 block">{item.product.price} ETH</span>
                     
                     {/* Quantity Selector */}

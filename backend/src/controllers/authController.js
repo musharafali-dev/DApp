@@ -63,6 +63,15 @@ class AuthController {
       const recoveredAddress = ethers.verifyMessage(message, signature);
 
       if (recoveredAddress.toLowerCase() !== address) {
+        const ipAddress = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+        const AuditLog = require('../models/AuditLog');
+        await AuditLog.create({
+          actor: address,
+          action: 'FAILED_LOGIN_ATTEMPT',
+          target: address,
+          ipAddress,
+          metadata: { signature, recovered: recoveredAddress }
+        });
         return res.status(401).json({ error: 'Invalid signature verification failed' });
       }
 

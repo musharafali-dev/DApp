@@ -53,7 +53,7 @@ export default function Wishlist() {
               <span className="text-[9px] font-mono uppercase bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded">
                 {prod.category}
               </span>
-              <h3 className="font-bold text-sm text-slate-200 mt-2 line-clamp-1">{prod.title}</h3>
+              <h3 className="font-bold text-sm text-slate-200 mt-2 line-clamp-1">{prod.name || prod.title}</h3>
               <span className="text-base font-extrabold text-indigo-400 block">{prod.price} ETH</span>
             </div>
 
