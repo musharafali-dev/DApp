@@ -1,0 +1,36 @@
+{
+  "name": "decentralized-marketplace",
+  "version": "1.0.0",
+  "description": "Production-ready Decentralized Marketplace DApp",
+  "private": true,
+  "workspaces": [
+    "blockchain",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "blockchain:compile": "npm run compile -w blockchain",
+    "blockchain:test": "npm run test -w blockchain",
+    "blockchain:deploy": "npm run deploy -w blockchain",
+    "backend:dev": "npm run dev -w backend",
+    "backend:start": "npm run start -w backend",
+    "frontend:dev": "npm run dev -w frontend",
+    "frontend:build": "npm run build -w frontend",
+    "dev": "concurrently \"npm run backend:dev\" \"npm run frontend:dev\"",
+    "start": "concurrently \"npm run backend:start\" \"npm run frontend:build\"",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "test": "npm run test -w blockchain && npm run test -w backend && npm run test -w frontend",
+    "lint": "npm run lint -w blockchain && npm run lint -w backend && npm run lint -w frontend",
+    "clean": "rm -rf node_modules blockchain/node_modules backend/node_modules frontend/node_modules"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prettier": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}
